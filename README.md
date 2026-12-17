@@ -1,37 +1,49 @@
-# searching-for-fast-MM-algorithms
-searching for fast MM algorithms / masters thesis
+# Searching for Fast Matrix Multiplication Algorithms
 
-read:
+> [!TIP]
+> **Fair play:** Cloning or using this repo? Be a good sport and leave a **⭐ Star** on your way out — it keeps open-source karma balanced!
 
-https://www.researchgate.net/publication/301874145_A_Network_That_Learns_Strassen_Multiplication
+**Master's Thesis** on the automated discovery of fast bilinear matrix multiplication algorithms using neural network representations, backpropagation, and projection methods.
 
-https://www.researchgate.net/publication/341942316_Searching_for_fast_matrix_multiplication_algorithms
+📄 **Full Thesis:** [searchingForFastMatrixMultiplicationAlgorithms.pdf](./searchingForFastMatrixMultiplicationAlgorithms.pdf)
 
-The subject of this master's thesis is an example of automated learning of algorithms.
-Bilinear algorithms with fewer than n^3 products for the multiplication of n x n matrices
-are searched for. We are using a combination of the backpropagation algorithm and
-projection algorithms, the Difference-Map Algorithm and, alternatively, another heuristic
-algorithm. Bilinear matrix multiplication algorithms can be represented in network
-form, which motivates the use of the backpropagation algorithm. The solutions found
-by training the network contain much more than n^3 products, the set of solutions needs
-to be constraint to integer solutions only containing -1, 0 or 1 for the weights of the
-network. Parameters for the algorithms are determined through tests. For better performance
-of the search, an initialization step is developed. For reducing also additions and
-subtractions in found matrix multiplication algorithms, another algorithm that exploits
-common expressions is developed. The combination of the backpropagation algorithm
-and the Difference-Map Algorithm is tested for the cases n = 2, n = 3 and n = 5.
-Several thousand solutions are found for the case n = 3, among these solutions, the one
-with the least number of additions and subtractions is selected and shortly discussed.
-The behaviour of the Difference-Map Algorithm applied to our problem is investigated.
+---
 
-The implementation was mainly done in python (python 3.7). For some parts of the
-code, a just-in-time compiler was used (numba). The backpropagation algorithm, that
-consumes most of the running time, was implemented as a C++ extension (with pybind11). 
-Even so, it is obvious that the backpropagation algorithm is the most time
-consuming part of the whole solution, that assumption was confirmed using a profiler
-(line profiler). To shorten the running time, the solutions is implemented to run on
-multiple cores (multiprocessing package for python).
+## Overview & Methodology
 
-If You are only interested in float solutions, have a look at: 
+Bilinear algorithms for multiplying \(n \times n\) matrices with fewer than \(n^3\) multiplications can be represented as neural networks. This project searches for exact, discrete matrix multiplication schemes by combining gradient-based optimization with projection algorithms:
 
-https://github.com/ubik80/findingFloatMatrixMultiplicationAlgorithmsCUDA
+* **Hybrid Optimization:** Combines **Backpropagation** (for continuous search) with projection algorithms—specifically the **Difference-Map Algorithm** and an alternative heuristic search (`heurSearch.py`)—to enforce discrete integer weights in \(\{-1, 0, 1\}\).
+* **Smart Initialization:** Includes a custom initialization scheme to accelerate convergence and improve solution discovery rates.
+* **Operation Reduction (`reduceOps.py`):** Post-processes discovered schemes by exploiting common subexpressions to minimize the number of required additions and subtractions.
+* **Benchmarked Matrix Sizes:** Evaluated on \(n = 2\), \(n = 3\), and \(n = 5\) (yielding thousands of valid schemes for \(n = 3\), including optimal low-addition variants, as well as rank-117 solutions for \(n = 5\)).
+
+## Performance & Architecture
+
+Profiling revealed that the backpropagation step accounts for the vast majority of runtime. To maximize throughput, the codebase uses a multi-layered performance architecture:
+
+* **C++ Extension (`backprop.cpp`):** Core backpropagation routines are implemented in C++ and exposed to Python via **pybind11** (built with CMake).
+* **JIT Compilation:** Performance-critical Python routines are accelerated using **Numba**.
+* **Multi-Core Execution:** Parallelized across CPU cores using Python's `multiprocessing` module.
+
+## Repository Structure
+
+```text
+├── backprop.cpp                                    # C++ backpropagation core (pybind11)
+├── CMakeLists.txt                                  # Build configuration for the C++ extension
+├── differenceMap.py                                # Difference-Map projection algorithm
+├── heurSearch.py                                   # Alternative heuristic search implementation
+├── reduceOps.py                                    # Common subexpression elimination (additions/subtractions)
+├── packSolutions.py                                # Utilities to pack and store discovered solutions
+├── smallStuff.py                                   # Helper functions & initialization routines
+├── solutions_n3_p23.npy                            # Discovered solutions for 3x3 matrices (23 multiplications)
+├── solution_n5_p117.npy                            # Discovered solution for 5x5 matrices (117 multiplications)
+└── searchingForFastMatrixMultiplicationAlgorithms.pdf # Complete Master's Thesis document
+```
+
+## Related Publications & Links
+
+* 📄 **Paper 1:** [A Network That Learns Strassen Multiplication](https://researchgate.net) (ResearchGate)
+* 📄 **Paper 2:** [Searching for Fast Matrix Multiplication Algorithms](https://researchgate.net) (ResearchGate)
+* ⚡ **Looking for floating-point solutions on GPU?** Check out the companion repository: [findingFloatMatrixMultiplicationAlgorithmsCUDA](https://github.com)
+
